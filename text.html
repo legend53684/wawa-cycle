@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Premium Water Cycle Simulation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1500&q=80') center/cover no-repeat fixed;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    /* SUN */
+    .sun {
+      position: absolute;
+      top: 40px;
+      right: 60px;
+      width: 140px;
+      height: 140px;
+      background: radial-gradient(circle, #fffacd, #ffe066, #ffcb00);
+      border-radius: 50%;
+      animation: sunPulse 5s ease-in-out infinite;
+      box-shadow: 0 0 50px 18px rgba(255, 225, 0, 0.55);
+      z-index: 5;
+    }
+    @keyframes sunPulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.09);} }
+
+    /* CLOUDS */
+    .cloud {
+      position: absolute;
+      background: #ffffffdd;
+      border-radius: 50px;
+      filter: blur(1px);
+      animation: cloudFloat 35s linear infinite;
+      z-index: 3;
+    }
+    .cloud1 { top: 100px; left: -200px; width: 200px; height: 100px; animation-delay: 0s; }
+    .cloud2 { top: 60px; left: -300px; width: 260px; height: 130px; animation-delay: 12s; }
+    @keyframes cloudFloat { 0%{transform:translateX(-350px);} 100%{transform:translateX(140vw);} }
+
+    /* LAKE */
+    #lake {
+      position: absolute;
+      bottom: 160px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 520px;
+      height: 170px;
+      background: radial-gradient(circle, #52aaff, #005a9e);
+      border-radius: 50% / 40%;
+      opacity: 0.9;
+      box-shadow: 0 0 40px rgba(0,0,0,0.25);
+      z-index: 4;
+    }
+
+    /* STEAM */
+    .steam {
+      position: absolute;
+      bottom: 160px;
+      width: 14px;
+      height: 52px;
+      background: rgba(255,255,255,0.6);
+      border-radius: 8px;
+      animation: rise 4s ease-out forwards;
+      filter: blur(1px);
+      z-index: 6;
+    }
+    @keyframes rise {
+      0%{transform:translateY(0) scale(0.8); opacity:1;}
+      100%{transform:translateY(-220px) scale(1.2); opacity:0;}
+    }
+
+    /* RAIN */
+    .raindrop {
+      position: absolute;
+      width: 6px;
+      height: 18px;
+      background: linear-gradient(#d9f2ff,#37a8ff);
+      border-radius: 3px;
+      animation: fall 1.8s linear forwards;
+      z-index: 7;
+    }
+    @keyframes fall {
+      0%{opacity:1; transform:translateY(0);}
+      100%{opacity:0; transform:translateY(520px);}
+    }
+
+    /* SPLASHES */
+    .splash {
+      position: absolute;
+      bottom: 160px;
+      width: 22px;
+      height: 22px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      opacity: 1;
+      transform: scale(0.3);
+      transition: all 0.6s ease-out;
+      z-index: 8;
+    }
+    .splash.show {
+      transform: scale(2);
+      opacity: 0;
+    }
+
+    /* LABELS */
+    .label {
+      position: absolute;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.8s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      z-index: 10;
+      pointer-events: none;
+    }
+    #evapLabel { bottom: 350px; left: 52%; transform: translateX(-50%); }
+    #condLabel { top: 40px; left: 42%; transform: translateX(-50%); }
+    #precipLabel { top: 220px; left: 16%; }
+    #collectLabel { bottom: 220px; left: 32%; }
+
+    /* ARROWS */
+    .arrow {
+      position: absolute;
+      width: 0; height: 0;
+      opacity: 0;
+      transition: opacity 0.7s;
+      z-index: 9;
+    }
+    .arrow.up {
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-bottom: 25px solid white;
+    }
+    .arrow.down {
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 25px solid white;
+    }
+
+    /* BUTTONS */
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    }
+    button:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(0,0,0,0.3); }
+    button:active { transform: scale(0.97); }
+
+    #startBtn {
+      position: absolute;
+      bottom: 30px;
+      left: 30px;
+      background: #ffffffee;
+      z-index: 20;
+    }
+
+    /* NARRATION */
+    #narrator {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 14px 20px;
+      max-width: 320px;
+      border-radius: 12px;
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.7s;
+      z-index: 15;
+    }
+
+    /* EXTRA PANEL (Bottom-right corner) */
+    #extraPanel {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.95);
+      padding: 16px 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      font-size: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 20;
+      width: 180px;
+    }
+    #extraPanel button {
+      width: 100%;
+      margin: 0;
+    }
+
+    /* EXTRA FEATURE BUTTONS (To the left of panel) */
+    #extraButtons {
+      position: absolute;
+      bottom: 30px;
+      right: 230px; /* 20px gap from panel */
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      opacity: 0;
+      transition: opacity 0.8s;
+      z-index: 20;
+    }
+    #extraButtons button {
+      background: #e3f2fd;
+      font-size: 18px;
+      padding: 14px;
+      white-space: nowrap;
+    }
+
+    /* CREDITS MODAL */
+    #creditsModal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 16px;
+      width: 80%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    /* ANIMATIONS */
+    @keyframes birdFly { from { transform: translateX(-100px); } to { transform: translateX(140vw); } }
+    @keyframes treeSway { 0%,100%{transform:rotate(0deg);} 50%{transform:rotate(4deg);} }
+  </style>
+</head>
+<body>
+
+  <!-- Elements -->
+  <div class="sun"></div>
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+  <div id="lake"></div>
+
+  <!-- Labels -->
+  <div id="evapLabel" class="label">Evaporation</div>
+  <div id="condLabel" class="label">Condensation</div>
+  <div id="precipLabel" class="label">Precipitation</div>
+  <div id="collectLabel" class="label">Collection</div>
+
+  <!-- Arrows -->
+  <div id="evapArrow" class="arrow up" style="bottom:350px; left:52%; transform:translateX(-50%);"></div>
+  <div id="condArrow" class="arrow up" style="top:150px; left:48%; transform:translateX(-50%);"></div>
+  <div id="precipArrow" class="arrow down" style="top:200px; left:18%;"></div>
+  <div id="collectArrow" class="arrow down" style="bottom:220px; left:32%;"></div>
+
+  <!-- Containers -->
+  <div id="birdContainer"></div>
+  <div id="treeContainer"></div>
+  <div id="narrator"></div>
+
+  <!-- Start Button -->
+  <button id="startBtn" onclick="startCycle()">Start Water Cycle</button>
+
+  <!-- Extra Panel -->
+  <div id="extraPanel">
+    <button id="restartBtn">Restart Cycle</button>
+    <button id="moreBtn">More Cool Stuff</button>
+    <button id="creditsBtn">Credits</button>
+  </div>
+
+  <!-- Extra Feature Buttons (Plant & Groundwater) -->
+  <div id="extraButtons">
+    <button onclick="plantMode()">Plant Growth</button>
+    <button onclick="groundwaterMode()">Groundwater</button>
+  </div>
+
+  <!-- Credits Modal -->
+  <div id="creditsModal">
+    <div class="modal-content">
+      <h2>Credits</h2>
+      <p style="font-size:18px;">Created by:</p>
+      <p style="font-size:20px; font-weight:bold;">Lucas<br>Dave<br>Mia</p>
+      <button onclick="closeCredits()" style="margin-top:20px; background:#ddd;">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // Utility Functions
+    function fadeLabel(id, delay, duration) {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        el.style.opacity = 1;
+        setTimeout(() => el.style.opacity = 0, duration);
+      }, delay);
+    }
+
+    function showArrow(id, delay, duration) {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        el.style.opacity = 1;
+        setTimeout(() => el.style.opacity = 0, duration);
+      }, delay);
+    }
+
+    function narrate(text, delay) {
+      setTimeout(() => {
+        const n = document.getElementById("narrator");
+        n.textContent = text;
+        n.style.opacity = 1;
+        setTimeout(() => n.style.opacity = 0, 4000);
+      }, delay);
+    }
+
+    function createSplash(x) {
+      const s = document.createElement('div');
+      s.className = 'splash';
+      s.style.left = (x - 11) + 'px';
+      document.body.appendChild(s);
+      requestAnimationFrame(() => s.classList.add('show'));
+      setTimeout(() => s.remove(), 700);
+    }
+
+    function formCondensationCloud() {
+      const c = document.createElement('div');
+      c.style.position = 'absolute';
+      c.style.top = '130px';
+      c.style.left = '46%';
+      c.style.width = '20px';
+      c.style.height = '12px';
+      c.style.background = '#fff';
+      c.style.borderRadius = '50%';
+      c.style.opacity = '0.2';
+      c.style.transition = 'all 3s ease-out';
+      c.style.zIndex = '6';
+      document.body.appendChild(c);
+      setTimeout(() => {
+        c.style.width = '200px';
+        c.style.height = '90px';
+        c.style.left = '40%';
+        c.style.opacity = '1';
+      }, 100);
+      setTimeout(() => c.remove(), 4000);
+    }
+
+    // Main Cycle
+    function startCycle() {
+      // Clear previous effects
+      document.querySelectorAll('.steam, .raindrop, .splash').forEach(el => el.remove());
+      document.body.style.filter = 'none';
+
+      narrate('Water heats and evaporates...', 0);
+      fadeLabel('evapLabel', 0, 3000);
+      showArrow('evapArrow', 0, 3000);
+
+      // Steam
+      for (let i = 0; i < 16; i++) {
+        setTimeout(() => {
+          const s = document.createElement('div');
+          s.className = 'steam';
+          s.style.left = (innerWidth/2 + (Math.random()*200 - 100)) + 'px';
+          document.body.appendChild(s);
+          setTimeout(() => s.remove(), 4000);
+        }, i * 250);
+      }
+
+      // Condensation
+      setTimeout(() => {
+        narrate('Water vapor cools and forms clouds...', 0);
+        fadeLabel('condLabel', 0, 3000);
+        showArrow('condArrow', 0, 3000);
+        formCondensationCloud();
+      }, 2500);
+
+      // Precipitation
+      setTimeout(() => {
+        narrate('Clouds release precipitation...', 0);
+        fadeLabel('precipLabel', 0, 3500);
+        showArrow('precipArrow', 0, 3500);
+
+        for (let i = 0; i < 60; i++) {
+          setTimeout(() => {
+            const d = document.createElement('div');
+            d.className = 'raindrop';
+            d.style.left = Math.random() * innerWidth + 'px';
+            document.body.appendChild(d);
+            setTimeout(() => d.remove(), 1800);
+          }, i * 80);
+        }
+
+        for (let i = 0; i < 28; i++) {
+          setTimeout(() => createSplash(Math.random() * innerWidth), i * 100);
+        }
+      }, 5500);
+
+      // Collection
+      setTimeout(() => {
+        narrate('Water collects in lakes and oceans...', 0);
+        fadeLabel('collectLabel', 0, 3000);
+        showArrow('collectArrow', 0, 3000);
+        setTimeout(showExtras, 1000);
+      }, 9000);
+    }
+
+    // Show Extras
+    function showExtras() {
+      document.getElementById('extraPanel').style.display = 'flex';
+      document.getElementById('extraButtons').style.opacity = 1;
+    }
+
+    // Plant Growth
+    function plantMode() {
+      const plant = document.createElement('div');
+      plant.style.position = 'absolute';
+      plant.style.bottom = '140px';
+      plant.style.left = '50%';
+      plant.style.transform = 'translateX(-50%)';
+      plant.style.fontSize = '20px';
+      plant.innerText = 'Seed';
+      plant.style.transition = 'font-size 3s';
+      plant.style.zIndex = '10';
+      document.body.appendChild(plant);
+
+      setTimeout(() => { plant.style.fontSize = '40px'; plant.innerText = 'Herb'; }, 1200);
+      setTimeout(() => { plant.style.fontSize = '70px'; plant.innerText = 'Tree'; }, 3000);
+      setTimeout(() => plant.remove(), 5000);
+    }
+
+    // Groundwater
+    function groundwaterMode() {
+      const seep = document.createElement('div');
+      seep.style.position = 'absolute';
+      seep.style.bottom = '120px';
+      seep.style.left = '48%';
+      seep.style.width = '80px';
+      seep.style.height = '20px';
+      seep.style.background = '#4fa9ff88';
+      seep.style.borderRadius = '20px';
+      seep.style.transition = 'transform 2s, opacity 2s';
+      seep.style.zIndex = '5';
+      document.body.appendChild(seep);
+
+      setTimeout(() => {
+        seep.style.transform = 'translateY(-40px) scale(1.8)';
+        seep.style.opacity = '0';
+      }, 50);
+      setTimeout(() => seep.remove(), 2300);
+    }
+
+    // Credits
+    function closeCredits() {
+      document.getElementById('creditsModal').style.display = 'none';
+    }
+
+    // Spawn Birds & Trees
+    function spawnBirds() {
+      const container = document.getElementById('birdContainer');
+      for (let i = 0; i < 3; i++) {
+        const b = document.createElement('div');
+        b.textContent = 'Bird';
+        b.style.position = 'absolute';
+        b.style.left = '-60px';
+        b.style.top = (70 + i * 50) + 'px';
+        b.style.fontSize = '42px';
+        b.style.animation = `birdFly 14s linear infinite`;
+        b.style.animationDelay = (i * 2) + 's';
+        b.style.pointerEvents = 'none';
+        container.appendChild(b);
+      }
+    }
+
+    function spawnTrees() {
+      const container = document.getElementById('treeContainer');
+      for (let i = 0; i < 6; i++) {
+        const t = document.createElement('div');
+        t.textContent = 'Tree';
+        t.style.position = 'absolute';
+        t.style.bottom = '160px';
+        t.style.left = (8 + i * 16) + '%';
+        t.style.fontSize = '62px';
+        t.style.animation = 'treeSway 3.4s ease-in-out infinite';
+        t.style.animationDelay = (i * 0.3) + 's';
+        t.style.pointerEvents = 'none';
+        container.appendChild(t);
+      }
+    }
+
+    // DOM Loaded
+    document.addEventListener('DOMContentLoaded', () => {
+      spawnBirds();
+      spawnTrees();
+
+      // Restart Button
+      document.getElementById('restartBtn').onclick = () => {
+        document.getElementById('extraPanel').style.display = 'none';
+        document.getElementById('extraButtons').style.opacity = 0;
+        setTimeout(startCycle, 300);
+      };
+
+      // Credits
+      document.getElementById('creditsBtn').onclick = () => {
+        document.getElementById('creditsModal').style.display = 'flex';
+      };
+
+      // More Cool Stuff
+      document.getElementById('moreBtn').onclick = () => {
+        alert('More features coming soon!\n\nSnow Cycle\nHuman Impact\nInteractive Quiz\nDay/Night Mode');
+      };
+    });
+  </script>
+</body>
+</html>
